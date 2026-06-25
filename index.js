@@ -1,8 +1,10 @@
 
+// Trigger nodemon restart
 const express = require("express");
 const dontenv = require("dotenv");
 const cors = require("cors");
 const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
+const nodemailer = require("nodemailer");
 dontenv.config();
 
 const uri = process.env.MONGODB_URI;
@@ -170,6 +172,63 @@ app.post("/api/projects", async (req, res) => {
     res.send(result);
   } catch (error) {
     res.status(500).send({ message: "Server error", error });
+  }
+});
+
+app.post("/api/contact", async (req, res) => {
+  try {
+    const { name, email, subject, message } = req.body;
+
+    if (!name || !email || !message) {
+      return res.status(400).send({ message: "Name, email, and message are required." });
+    }
+
+    const db = client.db("ashiqur-portfolio");
+    const messagesCollection = db.collection("messages");
+
+    const newMessage = {
+      name,
+      email,
+      subject: subject || "No Subject",
+      message,
+      createdAt: new Date(),
+    };
+
+    const result = await messagesCollection.insertOne(newMessage);
+
+    // Send Email using Gmail + Nodemailer
+    const transporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS,
+      },
+    });
+
+    const mailOptions = {
+      from: process.env.EMAIL_USER,
+      to: process.env.EMAIL_USER, // Send to yourself
+      replyTo: email, // Reply to the sender
+      subject: `New Contact Form Submission from ${name} - ${subject || 'No Subject'}`,
+      text: `You have a new message from your portfolio contact form.\n\nName: ${name}\nEmail: ${email}\nSubject: ${subject}\nMessage:\n${message}`,
+    };
+
+    await transporter.sendMail(mailOptions);
+
+    res.status(200).send({ success: true, message: "Message sent successfully!", result });
+  } catch (error) {
+    console.error("Error sending message:", error);
+    res.status(500).send({ message: "Server error", error: error.message });
+  }
+});
+app.get("/api/messages", async (req, res) => {
+  try {
+    const db = client.db("ashiqur-portfolio");
+    const messagesCollection = db.collection("messages");
+    const result = await messagesCollection.find().sort({ createdAt: -1 }).toArray();
+    res.send(result);
+  } catch (error) {
+    res.status(500).send({ message: "Server error", error: error.message });
   }
 });
 
