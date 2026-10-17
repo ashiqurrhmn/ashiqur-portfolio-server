@@ -1,4 +1,3 @@
-
 // Trigger nodemon restart
 const express = require("express");
 const dontenv = require("dotenv");
@@ -12,10 +11,16 @@ const uri = process.env.MONGODB_URI;
 const app = express();
 const PORT = process.env.PORT;
 
+const allowedOrigins = [
+  process.env.CLIENT_URL,
+  "https://ashiqur.me",
+  "https://www.ashiqur.me",
+].filter(Boolean);
+
 app.use(
   cors({
     credentials: true,
-    origin: [process.env.CLIENT_URL],
+    origin: allowedOrigins,
   }),
 );
 app.use(express.json({ limit: "50mb" }));
@@ -32,8 +37,6 @@ async function run() {
   try {
     // await client.connect();
     const db = client.db("ashiqur-portfolio");
-
- 
 
     // await client.db("admin").command({ ping: 1 });
     console.log(
@@ -54,7 +57,7 @@ app.get("/api/personal-info", async (req, res) => {
   try {
     const db = client.db("ashiqur-portfolio");
     const personalInfoCollection = db.collection("personalInfo");
-    const info = await personalInfoCollection.findOne({}) || {};
+    const info = (await personalInfoCollection.findOne({})) || {};
     res.send(info);
   } catch (error) {
     res.status(500).send({ message: "Server error", error });
@@ -68,7 +71,9 @@ app.post("/api/personal-info", async (req, res) => {
     const updateDoc = {
       $set: req.body,
     };
-    const result = await personalInfoCollection.updateOne({}, updateDoc, { upsert: true });
+    const result = await personalInfoCollection.updateOne({}, updateDoc, {
+      upsert: true,
+    });
     res.send(result);
   } catch (error) {
     res.status(500).send({ message: "Server error", error });
@@ -79,7 +84,7 @@ app.get("/api/resume", async (req, res) => {
   try {
     const db = client.db("ashiqur-portfolio");
     const resumeCollection = db.collection("resume");
-    const info = await resumeCollection.findOne({}) || {};
+    const info = (await resumeCollection.findOne({})) || {};
     res.send(info);
   } catch (error) {
     res.status(500).send({ message: "Server error", error });
@@ -93,7 +98,9 @@ app.post("/api/resume", async (req, res) => {
     const updateDoc = {
       $set: req.body,
     };
-    const result = await resumeCollection.updateOne({}, updateDoc, { upsert: true });
+    const result = await resumeCollection.updateOne({}, updateDoc, {
+      upsert: true,
+    });
     res.send(result);
   } catch (error) {
     res.status(500).send({ message: "Server error", error });
@@ -104,7 +111,7 @@ app.get("/api/skills", async (req, res) => {
   try {
     const db = client.db("ashiqur-portfolio");
     const skillsCollection = db.collection("skills");
-    const info = await skillsCollection.findOne({}) || { data: [] };
+    const info = (await skillsCollection.findOne({})) || { data: [] };
     res.send(info.data || []);
   } catch (error) {
     res.status(500).send({ message: "Server error", error });
@@ -118,7 +125,9 @@ app.post("/api/skills", async (req, res) => {
     const updateDoc = {
       $set: { data: req.body },
     };
-    const result = await skillsCollection.updateOne({}, updateDoc, { upsert: true });
+    const result = await skillsCollection.updateOne({}, updateDoc, {
+      upsert: true,
+    });
     res.send(result);
   } catch (error) {
     res.status(500).send({ message: "Server error", error });
@@ -143,7 +152,9 @@ app.post("/api/services", async (req, res) => {
     const updateDoc = {
       $set: { data: req.body },
     };
-    const result = await servicesCollection.updateOne({}, updateDoc, { upsert: true });
+    const result = await servicesCollection.updateOne({}, updateDoc, {
+      upsert: true,
+    });
     res.send(result);
   } catch (error) {
     res.status(500).send({ message: "Server error", error });
@@ -180,7 +191,9 @@ app.post("/api/contact", async (req, res) => {
     const { name, email, subject, message } = req.body;
 
     if (!name || !email || !message) {
-      return res.status(400).send({ message: "Name, email, and message are required." });
+      return res
+        .status(400)
+        .send({ message: "Name, email, and message are required." });
     }
 
     const db = client.db("ashiqur-portfolio");
@@ -209,13 +222,15 @@ app.post("/api/contact", async (req, res) => {
       from: process.env.EMAIL_USER,
       to: process.env.EMAIL_USER, // Send to yourself
       replyTo: email, // Reply to the sender
-      subject: `New Contact Form Submission from ${name} - ${subject || 'No Subject'}`,
+      subject: `New Contact Form Submission from ${name} - ${subject || "No Subject"}`,
       text: `You have a new message from your portfolio contact form.\n\nName: ${name}\nEmail: ${email}\nSubject: ${subject}\nMessage:\n${message}`,
     };
 
     await transporter.sendMail(mailOptions);
 
-    res.status(200).send({ success: true, message: "Message sent successfully!", result });
+    res
+      .status(200)
+      .send({ success: true, message: "Message sent successfully!", result });
   } catch (error) {
     console.error("Error sending message:", error);
     res.status(500).send({ message: "Server error", error: error.message });
@@ -225,7 +240,10 @@ app.get("/api/messages", async (req, res) => {
   try {
     const db = client.db("ashiqur-portfolio");
     const messagesCollection = db.collection("messages");
-    const result = await messagesCollection.find().sort({ createdAt: -1 }).toArray();
+    const result = await messagesCollection
+      .find()
+      .sort({ createdAt: -1 })
+      .toArray();
     res.send(result);
   } catch (error) {
     res.status(500).send({ message: "Server error", error: error.message });
